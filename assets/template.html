@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>{{TITLE}} | {{AUTHOR_HANDLE}}</title>
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{OG_DESCRIPTION}}">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#0F1923; --bg2:#162130; --card:#1E2D3D; --card2:#1A2535;
+  --line:#2A3F55; --line2:#243040;
+  --ink:#FFFFFF; --body:#B8C8D8; --muted:#8899AA;
+  --orange:#FF3D00; --amber:#FF9100; --cyan:#00E5FF; --green:#00C853;
+  --W:1280px; --H:720px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0F1923;touch-action:manipulation;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;align-items:center;justify-content:center}
+
+/* ===== 스케일 무대 — 1280x720 고정 캔버스를 화면에 맞춰 스케일 ===== */
+#stage{position:fixed;left:50%;top:50%;width:var(--W);height:var(--H);transform-origin:center center;background:var(--bg)}
+.slide{
+  position:absolute;inset:0;width:var(--W);height:var(--H);
+  background:var(--bg);overflow:hidden;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:scale(1.5);filter:blur(18px);
+  transition:opacity .6s cubic-bezier(.3,0,.2,1), transform .65s cubic-bezier(.3,0,.2,1), filter .6s cubic-bezier(.3,0,.2,1), visibility .65s;
+  padding:54px 64px;display:flex;flex-direction:column;
+}
+.slide.prev{transform:scale(.75);filter:blur(8px)}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:scale(1);filter:blur(0)}
+
+/* ===== 등장 stagger — 자식에 data-r + style="--d:N" 붙이면 순서대로 페이드업 ===== */
+[data-r]{opacity:0;transform:translateY(22px);transition:opacity .6s cubic-bezier(.4,0,.2,1),transform .6s cubic-bezier(.4,0,.2,1)}
+.slide.active [data-r]{opacity:1;transform:none;transition-delay:calc(var(--d,0) * .07s + .12s)}
+
+/* ===== 공통 요소 ===== */
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:700;letter-spacing:.12em;color:var(--muted);margin-bottom:14px}
+.tag{display:inline-block;background:var(--orange);color:#fff;font-size:13px;font-weight:800;letter-spacing:.1em;padding:5px 13px;border-radius:5px}
+.tag.cy{background:var(--cyan);color:#05202a}
+.s-title{font-size:42px;font-weight:800;color:var(--ink);line-height:1.15;letter-spacing:-.01em}
+.s-sub{font-size:20px;color:var(--muted);margin-top:10px;font-weight:500}
+.accent{color:var(--orange)}.amb{color:var(--amber)}.cy{color:var(--cyan)}.gr{color:var(--green)}
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+
+.grid{display:grid;gap:18px;flex:1;min-height:0}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;position:relative}
+.card.soft{background:var(--card2)}
+.ic{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;background:rgba(255,61,0,.13);border:1px solid rgba(255,61,0,.3)}
+.ic.cy{background:rgba(0,229,255,.13);border-color:rgba(0,229,255,.3)}
+.ic.gr{background:rgba(0,200,83,.13);border-color:rgba(0,200,83,.3)}
+.ic.am{background:rgba(255,145,0,.13);border-color:rgba(255,145,0,.3)}
+.c-h{font-size:21px;font-weight:800;color:var(--ink);margin-bottom:8px}
+.c-d{font-size:20px;color:var(--body);line-height:1.62}
+.c-d.sm{font-size:18px}
+.num{font-size:40px;font-weight:800;color:var(--orange);line-height:1;font-family:"Pretendard Variable",sans-serif}
+
+ul.li{list-style:none;display:flex;flex-direction:column;gap:9px}
+ul.li li{font-size:19px;color:var(--body);line-height:1.45;padding-left:20px;position:relative}
+ul.li li::before{content:"·";position:absolute;left:4px;color:var(--orange);font-weight:800;font-size:18px;top:-2px}
+
+.foot{position:absolute;right:30px;bottom:20px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.03em}
+.pageno{position:absolute;left:30px;bottom:20px;font-size:12px;color:var(--muted);font-weight:700}
+
+/* ===== HUD (내비게이션 오버레이) ===== */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:50}
+#bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--orange),var(--amber));width:0;transition:width .5s cubic-bezier(.4,0,.2,1);box-shadow:0 0 12px rgba(255,61,0,.6);z-index:60}
+#count{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);font-family:Pretendard,sans-serif;font-size:13px;font-weight:700;color:var(--muted);background:rgba(15,25,35,.8);border:1px solid var(--line);padding:5px 14px;border-radius:20px;backdrop-filter:blur(8px);pointer-events:auto;z-index:60;cursor:pointer}
+#count b{color:var(--ink)}
+.nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(30,45,61,.7);border:1px solid var(--line);color:var(--body);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;z-index:60;backdrop-filter:blur(8px);transition:.2s;opacity:0;}
+body:hover .nav{opacity:.55}
+.nav:hover{opacity:1!important;background:var(--orange);color:#fff;border-color:var(--orange)}
+#prev{left:18px}#next{right:18px}
+#hint{position:fixed;bottom:54px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);font-family:Pretendard,sans-serif;opacity:.7;transition:opacity .6s;z-index:60}
+#hint.hide{opacity:0}
+
+/* 섹션(파트) 슬라이드 */
+.part-hero{justify-content:center}
+.part-no{font-size:18px;font-weight:800;letter-spacing:.35em;color:var(--orange);margin-bottom:18px}
+.part-big{font-size:74px;font-weight:900;color:var(--ink);line-height:1.08;letter-spacing:-.02em}
+.part-line{font-size:16px;color:var(--muted);margin-top:24px;letter-spacing:.04em;font-weight:500}
+
+@media (prefers-reduced-motion: reduce){
+  .slide,[data-r]{transition-duration:.01ms!important}
+}
+
+/* ===== 오버뷰(목차 그리드) ===== */
+#ov{position:fixed;inset:0;background:rgba(5,8,12,.96);z-index:100;display:none;overflow-y:auto;padding:44px 28px 36px;backdrop-filter:blur(4px)}
+#ov.show{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:14px;align-content:start}
+#ov::before{content:"목차 — 클릭해서 이동 · O 또는 ESC 닫기";position:fixed;top:13px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.02em}
+.ovcell{position:relative;width:100%;aspect-ratio:16/9;border-radius:9px;overflow:hidden;border:2px solid var(--line);cursor:pointer;background:var(--bg);transition:transform .15s,border-color .15s}
+.ovcell:hover{border-color:var(--orange);transform:scale(1.04);z-index:2}
+.ovcell.cur{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,61,0,.4)}
+.ovcell .slide{position:absolute!important;top:0;left:0;transform-origin:top left;transition:none!important;animation:none!important;filter:none!important;opacity:1!important;visibility:visible!important;pointer-events:none}
+.ovcell .slide [data-r]{opacity:1!important;transform:none!important;transition:none!important}
+.ovnum{position:absolute;left:7px;bottom:6px;background:rgba(15,25,35,.85);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;z-index:3}
+@keyframes ovIn{from{opacity:0;transform:scale(1.35);filter:blur(14px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+#ovbtn{position:fixed;right:16px;top:13px;font-size:13px;font-weight:700;color:var(--body);background:rgba(30,45,61,.82);border:1px solid var(--line);padding:7px 14px;border-radius:20px;cursor:pointer;pointer-events:auto;z-index:61;backdrop-filter:blur(8px);transition:.18s;user-select:none}
+#ovbtn:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
+
+/* ===== 전체화면 버튼 + 토스트 (모바일 필수) ===== */
+#fsbtn{position:fixed;left:16px;top:calc(13px + env(safe-area-inset-top));font-size:13px;font-weight:700;color:var(--body);background:rgba(30,45,61,.82);border:1px solid var(--line);padding:7px 14px;border-radius:20px;cursor:pointer;pointer-events:auto;z-index:61;backdrop-filter:blur(8px);transition:.18s;user-select:none;display:flex;align-items:center;gap:5px}
+#fsbtn:hover{border-color:var(--amber);color:var(--ink)}
+#fsbtn:active{transform:scale(.95)}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);max-width:min(92vw,470px);background:rgba(15,25,35,.97);border:1px solid var(--line);color:var(--body);font-size:13px;line-height:1.55;font-weight:600;padding:13px 18px;border-radius:14px;backdrop-filter:blur(8px);box-shadow:0 12px 34px rgba(0,0,0,.55);z-index:120;opacity:0;visibility:hidden;transition:opacity .3s,transform .3s;text-align:center;pointer-events:none}
+#toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+#toast b{color:var(--amber);font-weight:800}
+.intro-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* 칩 */
+.chip{background:rgba(255,61,0,.1);border:1px solid rgba(255,61,0,.32);color:var(--amber);font-size:14px;font-weight:700;padding:8px 16px;border-radius:20px}
+/* 비교표 */
+.ctable{flex:1;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.ct-h,.ct-r{display:grid;grid-template-columns:.8fr 1.4fr 1.4fr}
+.ct-h{background:var(--bg2);font-weight:800;font-size:18px}
+.ct-h>div{padding:14px 18px}
+.cyan-h{color:var(--cyan)}.orange-h{color:var(--orange)}
+.ct-r{border-top:1px solid var(--line)}
+.ct-r>div{padding:13px 18px;font-size:18.5px;color:var(--body);line-height:1.4}
+.ct-k{font-weight:700;color:var(--muted);background:rgba(255,255,255,.02)}
+.dim{color:var(--muted);font-size:15px}
+/* 팁/경고 */
+.tip{margin-top:16px;background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.25);border-radius:12px;padding:14px 18px;font-size:18.5px;color:var(--cyan);font-weight:600}
+.warn{background:rgba(255,61,0,.1);border:1px solid rgba(255,61,0,.3);border-radius:10px;padding:11px 14px;font-size:13px;color:#ffb4a0;margin-top:14px}
+/* 배지 */
+.badge{position:absolute;top:-11px;left:20px;background:var(--orange);color:#fff;font-size:12px;font-weight:800;padding:4px 11px;border-radius:6px}
+.badge.soft{background:var(--line);color:var(--body)}
+/* 인용/예시 */
+.quote{font-size:19px;color:var(--body);line-height:1.5;background:var(--card2);border-radius:10px;padding:12px 14px;margin-top:14px}
+.dep{font-size:15px;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:10px;line-height:1.4}
+/* 흐름도 */
+.flow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:28px}
+.fnode{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px;text-align:center;min-width:130px}
+.fnode b{display:block;font-size:16px;color:var(--ink);font-weight:800}
+.fnode span{font-size:12px;color:var(--muted)}
+.farrow{color:var(--orange);font-size:20px}
+/* 카테고리 번호 */
+.catnum{font-size:30px;font-weight:900;color:var(--orange);line-height:1}
+/* 용어사전(2단 정의 목록) */
+.gloss{display:grid;grid-template-columns:1fr 1fr;gap:11px 22px;flex:1;align-content:start}
+.gi{display:flex;flex-direction:column;gap:3px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.gi b{font-size:19.5px;color:var(--ink);font-weight:800}
+.gi b i{color:var(--amber);font-weight:600;font-style:normal;font-size:15.5px;margin-left:6px}
+.gi span{font-size:17px;color:var(--muted);line-height:1.45}
+
+/* ===== 모바일 최적화 ===== */
+@media (hover:none){
+  .nav{opacity:.5}
+  #prev{left:8px}#next{right:8px}
+}
+@media (max-width:640px){
+  .nav{width:40px;height:40px;font-size:18px}
+  #ovbtn{padding:6px 11px;font-size:12px}
+  #fsbtn{padding:6px 10px;font-size:14px;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
+  #fsbtn .fslabel{display:none}
+  #count{bottom:max(10px,env(safe-area-inset-bottom));font-size:12px;padding:4px 11px}
+  #hint{bottom:46px;font-size:11px;padding:0 16px;text-align:center;width:100%}
+  #ov{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+}
+/* 세로 모드 → 가로 회전 안내 (CSS 전용, 6.5초 후 자동 숨김) */
+#rotate{display:none}
+@media (orientation:portrait) and (hover:none){
+  #rotate{
+    display:flex;align-items:center;gap:8px;
+    position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);
+    z-index:80;background:rgba(15,25,35,.93);border:1px solid var(--line);
+    color:var(--body);font-size:12.5px;font-weight:600;
+    padding:9px 16px;border-radius:22px;backdrop-filter:blur(8px);
+    box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap;
+    animation:rotateHint 6.5s ease forwards;pointer-events:none;
+  }
+  #rotate b{color:var(--amber);font-weight:800}
+}
+@keyframes rotateHint{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage">
+
+<!-- ============================================================
+     슬라이드 작성 규칙
+     - 각 <section class="slide">가 슬라이드 1장. 순서 = 등장 순서(물리적 위치가 곧 페이지 번호).
+     - 크기 고정 1280x720, padding:54px 64px 이미 적용됨. 내용이 넘치면 overflow 되니
+       카드 개수·폰트 크기·줄간격으로 720px 안에 맞춰라(스크롤 없음).
+     - 자식 요소에 data-r + style="--d:N"(0,1,2...) 붙이면 등장 시 순서대로 페이드업.
+     - 하단 공통: <div class="foot">발표자 핸들</div><div class="pageno">NN</div> (pageno는 장식용,
+       실제 목차 번호는 물리 순서로 JS가 자동 매김 — 슬라이드 삽입/삭제해도 신경쓸 필요 없음)
+     ============================================================ -->
+
+<!-- 1 타이틀 -->
+<section class="slide" data-bg style="background:radial-gradient(120% 90% at 78% 18%, #1a2c3f 0%, #0F1923 55%);">
+  <div style="position:absolute;top:-120px;right:-120px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,61,0,.22),transparent 65%);filter:blur(8px)"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+    <div data-r style="--d:0" class="eyebrow"><span class="tag">{{EYEBROW}}</span></div>
+    <h1 data-r style="--d:1;font-size:62px;font-weight:900;color:var(--ink);line-height:1.12;letter-spacing:-.02em">
+      {{TITLE_LINE_1}}<br><span class="accent">{{TITLE_LINE_2_ACCENT}}</span></h1>
+    <p data-r style="--d:2;font-size:22px;color:var(--body);margin-top:26px;font-weight:600">{{SUBTITLE}} &nbsp;|&nbsp; <span class="amb">{{HANDLE}}</span></p>
+    <div data-r style="--d:3;display:flex;gap:10px;margin-top:34px;flex-wrap:wrap">
+      <span class="chip">{{KEYWORD1}}</span><span class="chip">{{KEYWORD2}}</span><span class="chip">{{KEYWORD3}}</span>
+    </div>
+  </div>
+  <div class="foot">{{HANDLE}}</div>
+</section>
+
+<!-- 2 카드 그리드 예시 (아이콘+제목+설명, g4/g3/g2 폭 선택) -->
+<section class="slide">
+  <div class="head-row">
+    <div><div data-r style="--d:0" class="eyebrow"><span class="tag">{{SECTION_TAG}}</span></div>
+    <h2 data-r style="--d:1" class="s-title">{{SECTION_TITLE}}</h2></div>
+  </div>
+  <div class="grid g4">
+    <div class="card" data-r style="--d:2;align-items:center;text-align:center;justify-content:center"><div class="ic" style="margin-bottom:14px">📊</div><div class="c-h" style="font-size:21px">{{CARD1_TITLE}}</div><div class="c-d sm">{{CARD1_DESC}}</div></div>
+    <div class="card" data-r style="--d:3;align-items:center;text-align:center;justify-content:center"><div class="ic am" style="margin-bottom:14px">🏆</div><div class="c-h" style="font-size:21px">{{CARD2_TITLE}}</div><div class="c-d sm">{{CARD2_DESC}}</div></div>
+    <div class="card" data-r style="--d:4;align-items:center;text-align:center;justify-content:center"><div class="ic cy" style="margin-bottom:14px">📺</div><div class="c-h" style="font-size:21px">{{CARD3_TITLE}}</div><div class="c-d sm">{{CARD3_DESC}}</div></div>
+    <div class="card" data-r style="--d:5;align-items:center;text-align:center;justify-content:center"><div class="ic gr" style="margin-bottom:14px">🏃</div><div class="c-h" style="font-size:21px">{{CARD4_TITLE}}</div><div class="c-d sm">{{CARD4_DESC}}</div></div>
+  </div>
+  <div class="foot">{{HANDLE}}</div><div class="pageno">02</div>
+</section>
+
+<!-- 3 목차(INDEX) 번호 카드 예시 -->
+<section class="slide">
+  <div class="head-row"><div><div data-r style="--d:0" class="eyebrow"><span class="tag">INDEX</span></div><h2 data-r style="--d:1" class="s-title">오늘의 순서</h2></div></div>
+  <div class="grid g4">
+    <div class="card" data-r style="--d:2"><div class="num">01</div><div class="c-h" style="margin-top:16px">{{PART1_TITLE}}</div><div class="c-d sm" style="margin-top:10px;color:var(--muted)">{{PART1_DESC}}</div></div>
+    <div class="card" data-r style="--d:3"><div class="num">02</div><div class="c-h" style="margin-top:16px">{{PART2_TITLE}}</div><div class="c-d sm" style="margin-top:10px;color:var(--muted)">{{PART2_DESC}}</div></div>
+    <div class="card" data-r style="--d:4"><div class="num">03</div><div class="c-h" style="margin-top:16px">{{PART3_TITLE}}</div><div class="c-d sm" style="margin-top:10px;color:var(--muted)">{{PART3_DESC}}</div></div>
+    <div class="card" data-r style="--d:5"><div class="num">04</div><div class="c-h" style="margin-top:16px">{{PART4_TITLE}}</div><div class="c-d sm" style="margin-top:10px;color:var(--muted)">{{PART4_DESC}}</div></div>
+  </div>
+  <div class="foot">{{HANDLE}}</div><div class="pageno">03</div>
+</section>
+
+<!-- 4 파트 구분(섹션 표지) 슬라이드 — PART 전환마다 이걸로 -->
+<section class="slide part-hero" style="background:radial-gradient(120% 100% at 20% 50%, #1a2c3f 0%, #0F1923 60%)">
+  <div data-r style="--d:0" class="part-no">PART 01</div>
+  <div data-r style="--d:1" class="part-big">{{PART_TITLE_LINE1}}<br><span style="margin-left:1.2em" class="accent">{{PART_TITLE_ACCENT}}</span></div>
+</section>
+
+<!-- 5 상/중/하 (또는 등급·단계) 가로카드 예시 — 성취기준·체크리스트류에 사용 -->
+<section class="slide" style="background:radial-gradient(120% 90% at 82% 12%, #2a2410 0%, #0F1923 55%)">
+  <div class="head-row" style="margin-bottom:18px">
+    <div>
+      <div data-r style="--d:0" class="eyebrow"><span class="tag" style="background:var(--amber);color:#241800">{{EYEBROW}}</span></div>
+      <h2 data-r style="--d:1" class="s-title">{{TITLE_PLAIN}} <span class="amb">{{TITLE_ACCENT}}</span></h2>
+    </div>
+  </div>
+  <div data-r style="--d:2;display:flex;gap:22px;align-items:center;background:rgba(255,145,0,.08);border:1px solid rgba(255,145,0,.42);border-radius:16px;padding:20px 26px;margin-bottom:16px;flex-shrink:0">
+    <div style="flex-shrink:0;font-size:14px;font-weight:800;letter-spacing:.14em;color:var(--amber)">{{CALLOUT_LABEL}}</div>
+    <div style="font-size:20px;line-height:1.6;color:var(--body)">{{CALLOUT_TEXT}}</div>
+  </div>
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px">
+    <div class="card" data-r style="--d:3;flex:1;flex-direction:row;align-items:center;gap:22px;padding:14px 24px;border-color:rgba(255,145,0,.45);background:rgba(255,145,0,.06)">
+      <div style="flex-shrink:0;width:52px;text-align:center;font-size:32px;font-weight:900;color:var(--amber)">상</div>
+      <div><div class="c-h" style="font-size:21px">{{LEVEL_HIGH_TITLE}}</div><div style="font-size:17px;color:var(--muted);line-height:1.45;margin-top:3px">{{LEVEL_HIGH_DESC}}</div></div>
+    </div>
+    <div class="card" data-r style="--d:4;flex:1;flex-direction:row;align-items:center;gap:22px;padding:14px 24px">
+      <div style="flex-shrink:0;width:52px;text-align:center;font-size:32px;font-weight:900;color:var(--cyan)">중</div>
+      <div><div class="c-h" style="font-size:21px">{{LEVEL_MID_TITLE}}</div><div style="font-size:17px;color:var(--muted);line-height:1.45;margin-top:3px">{{LEVEL_MID_DESC}}</div></div>
+    </div>
+    <div class="card soft" data-r style="--d:5;flex:1;flex-direction:row;align-items:center;gap:22px;padding:14px 24px">
+      <div style="flex-shrink:0;width:52px;text-align:center;font-size:32px;font-weight:900;color:var(--muted)">하</div>
+      <div><div class="c-h" style="font-size:21px">{{LEVEL_LOW_TITLE}}</div><div style="font-size:17px;color:var(--muted);line-height:1.45;margin-top:3px">{{LEVEL_LOW_DESC}}</div></div>
+    </div>
+  </div>
+  <div class="foot">{{HANDLE}}</div>
+</section>
+
+<!-- 6 선택지 비교 카드 예시(추천★ 배지 포함) — "어떤 걸 쓸까" 류 -->
+<section class="slide">
+  <div data-r style="--d:0" class="eyebrow">{{EYEBROW}}</div>
+  <h2 data-r style="--d:1" class="s-title">{{TITLE}}</h2>
+  <p data-r style="--d:2" class="s-sub" style="margin-bottom:18px">{{SUBTITLE}}</p>
+  <div class="grid g4">
+    <div class="card" data-r style="--d:3;border-color:rgba(255,61,0,.45)"><span class="badge">추천 ★</span>
+      <div class="c-h" style="font-size:25px;color:var(--orange);margin-top:6px">{{OPT1_NAME}}</div>
+      <div style="font-size:14px;color:var(--muted);margin:6px 0 12px">{{OPT1_TAG}}</div>
+      <ul class="li"><li>{{OPT1_POINT1}}</li><li>{{OPT1_POINT2}}</li><li>{{OPT1_POINT3}}</li></ul>
+      <div class="dep">👍 {{OPT1_RECOMMEND}}</div>
+    </div>
+    <div class="card" data-r style="--d:4"><span class="badge soft">{{OPT2_TAG}}</span>
+      <div class="c-h" style="font-size:24px">{{OPT2_NAME}}</div>
+      <ul class="li" style="margin-top:10px"><li>{{OPT2_POINT1}}</li><li>{{OPT2_POINT2}}</li></ul>
+    </div>
+  </div>
+  <div class="foot">{{HANDLE}}</div>
+</section>
+
+<!-- 7 용어사전(2단 정의 목록) 예시 — 엔딩 전 정리용 -->
+<section class="slide">
+  <div data-r style="--d:0" class="eyebrow"><span class="tag">{{GLOSSARY_LABEL}}</span></div>
+  <div class="gloss" style="margin-top:8px">
+    <div class="gi" data-r style="--d:1"><b>{{TERM1}}</b><span>{{TERM1_DESC}}</span></div>
+    <div class="gi" data-r style="--d:1"><b>{{TERM2}} <i>{{TERM2_EN}}</i></b><span>{{TERM2_DESC}}</span></div>
+    <div class="gi" data-r style="--d:2"><b>{{TERM3}}</b><span>{{TERM3_DESC}}</span></div>
+    <div class="gi" data-r style="--d:2"><b>{{TERM4}}</b><span>{{TERM4_DESC}}</span></div>
+  </div>
+  <div class="foot">{{HANDLE}}</div>
+</section>
+
+<!-- 여기에 슬라이드를 계속 추가하라. 컴포넌트 더 필요하면 references/components.md 참고 -->
+
+</div>
+<div id="hud">
+  <div id="prev" class="nav" onclick="go(-1)">‹</div>
+  <div id="next" class="nav" onclick="go(1)">›</div>
+  <div id="count"><b id="cur">1</b> / <span id="tot">1</span></div>
+</div>
+<div id="fsbtn" title="전체화면 (F)">⛶<span class="fslabel"> 전체화면</span></div>
+<div id="ovbtn">⊞ 목차</div>
+<div id="rotate">📱 <b>가로로 돌리면</b> 더 크게 볼 수 있어요</div>
+<div id="hint">← → 또는 스페이스로 이동 · 클릭 · 스와이프 · <b style="color:var(--amber)">O</b> 목차</div>
+<div id="ov"></div>
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(stage.querySelectorAll('.slide'));
+  var N = slides.length, cur = 0;
+  var bar = document.getElementById('bar'), curEl = document.getElementById('cur'), hint = document.getElementById('hint');
+  document.getElementById('tot').textContent = N;
+
+  function render(){
+    slides.forEach(function(s,i){
+      s.classList.remove('active','prev');
+      if(i===cur) s.classList.add('active');
+      else if(i<cur) s.classList.add('prev');
+    });
+    bar.style.width = ((cur+1)/N*100) + '%';
+    curEl.textContent = cur+1;
+    try{ if(location.hash !== '#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); }catch(e){}
+  }
+  window.goto = function(i){ cur = Math.max(0, Math.min(N-1, i)); render(); };
+  window.go = function(d){
+    var n = cur + d;
+    if(n<0||n>=N) return;
+    cur = n; render();
+    if(hint && !hint.classList.contains('hide')){ hint.classList.add('hide'); }
+  };
+
+  // 키보드
+  document.addEventListener('keydown', function(e){
+    var isO = e.code==='KeyO'||e.key==='o'||e.key==='O';
+    if(ov.classList.contains('show')){
+      if(isO||e.key==='Escape'){ e.preventDefault(); closeOv(); }
+      return;
+    }
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); go(1); }
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){ e.preventDefault(); go(-1); }
+    else if(e.key==='Home'){ goto(0); }
+    else if(e.key==='End'){ goto(N-1); }
+    else if(e.code==='KeyF'||e.key==='f'||e.key==='F'){ toggleFS(); }
+    else if(isO){ e.preventDefault(); openOv(); }
+  });
+  // 클릭(좌/우 절반) — 네비/카운트 영역 제외, 핀치줌 중엔 무시
+  stage.addEventListener('click', function(e){ if(window.visualViewport && window.visualViewport.scale > 1.02) return;
+    var r = stage.getBoundingClientRect();
+    if((e.clientX - r.left) < r.width*0.5) go(-1); else go(1);
+  });
+  // 스와이프 — 핀치줌 중엔 무시
+  var sx=0, sy=0;
+  document.addEventListener('touchstart', function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', function(e){ if(window.visualViewport && window.visualViewport.scale > 1.02) return;
+    var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)){ go(dx<0?1:-1); }
+  }, {passive:true});
+
+  // 전체화면 (PC: F키/버튼, 모바일: 버튼 탭 — 주소창 제거 목적)
+  function isFs(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
+  function toggleFS(){
+    var d=document.documentElement;
+    if(!isFs()){
+      if(d.requestFullscreen){ d.requestFullscreen(); }
+      else if(d.webkitRequestFullscreen){ d.webkitRequestFullscreen(); }
+      else { showToast('이 브라우저는 전체화면 버튼을 지원하지 않아요.<br><b>공유 → 홈 화면에 추가</b> 후 실행하면 전체화면으로 볼 수 있어요.<br>(또는 두 손가락으로 확대·축소)'); return; }
+    } else {
+      if(document.exitFullscreen){ document.exitFullscreen(); }
+      else if(document.webkitExitFullscreen){ document.webkitExitFullscreen(); }
+    }
+  }
+  var _toastT;
+  function showToast(h){
+    var t=document.getElementById('toast');
+    if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t); }
+    t.innerHTML=h; t.classList.add('show');
+    clearTimeout(_toastT); _toastT=setTimeout(function(){ t.classList.remove('show'); }, 5600);
+  }
+  // 전체화면 중엔 라벨 숨기고 아이콘만(내용 가림 방지), 진입 전엔 라벨로 발견성 확보
+  function syncFsBtn(){ var b=document.getElementById('fsbtn'); if(b){ b.innerHTML = isFs()?'⛶':'⛶<span class="fslabel"> 전체화면</span>'; b.title = isFs()?'전체화면 해제':'전체화면'; } }
+  function onFsChange(){ syncFsBtn(); fit(); setTimeout(function(){ fit(); if(ov.classList.contains('show')) fitOv(); }, 300); }
+
+  // 16:9 스케일 — 화면에 가득
+  function fit(){
+    var s = Math.min(window.innerWidth/1280, window.innerHeight/720);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  }
+
+  // ===== 오버뷰(목차) =====
+  var ov = document.getElementById('ov'), ovBuilt = false;
+  function buildOv(){
+    ov.innerHTML = '';
+    slides.forEach(function(s,i){
+      var cell = document.createElement('div');
+      cell.className = 'ovcell' + (i===cur ? ' cur' : '');
+      var cl = s.cloneNode(true);
+      cl.classList.remove('prev'); cl.classList.add('active');
+      cell.appendChild(cl);
+      var num = document.createElement('div');
+      num.className = 'ovnum'; num.textContent = i+1;
+      cell.appendChild(num);
+      cell.addEventListener('click', function(){ goto(i); closeOv(); });
+      ov.appendChild(cell);
+    });
+    ovBuilt = true;
+  }
+  function fitOv(){
+    var cells = ov.querySelectorAll('.ovcell');
+    for(var i=0;i<cells.length;i++){
+      var w = cells[i].clientWidth, sl = cells[i].querySelector('.slide');
+      // aspect-ratio만으로는 그리드 행높이가 안 잡혀 모바일에서 셀이 겹치는 버그가 있었음
+      // → 명시적 높이를 반드시 지정해야 함(이 한 줄이 핵심 버그 픽스)
+      cells[i].style.height = (w*9/16) + 'px';
+      if(sl) sl.style.transform = 'scale(' + (w/1280) + ')';
+    }
+  }
+  function markCur(){
+    var cells = ov.querySelectorAll('.ovcell');
+    for(var i=0;i<cells.length;i++) cells[i].classList.toggle('cur', i===cur);
+  }
+  function openOv(){
+    if(!ovBuilt) buildOv(); else markCur();
+    ov.classList.add('show'); fitOv();
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      var cells = ov.querySelectorAll('.ovcell');
+      for(var i=0;i<cells.length;i++){
+        (function(c, idx){
+          c.style.animation = 'none'; void c.offsetWidth;
+          c.style.animation = 'ovIn .4s cubic-bezier(.3,0,.2,1) both';
+          c.style.animationDelay = (idx*0.005) + 's';
+          c.addEventListener('animationend', function h(){ c.style.animation=''; c.style.animationDelay=''; c.removeEventListener('animationend',h); });
+        })(cells[i], i);
+      }
+    }
+  }
+  function closeOv(){ ov.classList.remove('show'); }
+  function toggleOv(){ ov.classList.contains('show') ? closeOv() : openOv(); }
+  document.getElementById('count').addEventListener('click', toggleOv);
+  document.getElementById('ovbtn').addEventListener('click', toggleOv);
+  ov.addEventListener('click', function(e){ if(e.target===ov) closeOv(); });
+
+  window.addEventListener('resize', function(){ fit(); if(ov.classList.contains('show')) fitOv(); });
+  (function(){
+    var b=document.getElementById('fsbtn');
+    if(b){ b.addEventListener('click', toggleFS); }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    window.addEventListener('orientationchange', function(){ setTimeout(function(){ fit(); if(ov.classList.contains('show')) fitOv(); }, 250); });
+    if(window.visualViewport){ window.visualViewport.addEventListener('resize', function(){ fit(); }); }
+    syncFsBtn();
+  })();
+  fit();
+
+  // 해시 시작 위치 (URL 뒤에 #3 붙이면 3번째 슬라이드로 바로 이동)
+  var h = parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1 && h<=N) cur = h-1;
+  render();
+  // 힌트 자동 숨김
+  setTimeout(function(){ hint&&hint.classList.add('hide'); }, 5000);
+})();
+</script>
+</body>
+</html>
