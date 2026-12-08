@@ -7,6 +7,9 @@ PPT 없이 브라우저에서 바로 발표하고, 링크 하나로 공유할 �
 - 다크 네이비 배경 + 4강조색(orange / amber / cyan / green) 톤
 - 슬라이드 전환 시 블러·스케일 애니메이션, 요소별 순차 등장
 - 표지 · 목차 · 파트 구분 표지 · 카드 그리드 · 상중하 카드 · 추천배지 비교카드 · 비교표 · 흐름도 · 용어사전 컴포넌트 완비
+- **빈 곳 없는 배치(v2)** — 카드는 위 아이콘·아래 글로 화면을 꽉 채우고, 칸 수는 카드 수에 맞춰 자동으로 나뉘며, 글자도 한 단계 커졌습니다
+- **사진·영상·움직임(v2)** — 사진 반쪽 장, 배경 사진/영상(천천히 확대), 올라가는 숫자, 자라는 막대, 그려지는 선·흐르는 점선
+- **점검 스크립트(v2)** — `scripts/check.cjs`가 넘친 글·빠진 사진·큰 용량·남은 자리표시자, 그리고 **너무 빈 장**까지 찾아내고 전체 캡처를 한 장으로 모아 줍니다
 - 파일 하나(`index.html`)로 끝 — 빌드 도구·프레임워크·서버 없음
 
 ## 조작법
@@ -60,6 +63,9 @@ git clone https://github.com/kimju1416/web-slide-html.git ~/.claude/skills/web-s
 |---|---|
 | `SKILL.md` | 스킬 본문 — 작업 순서, 검증 방법, 모바일 대응 규칙, 체크리스트 |
 | `assets/template.html` | 복사해서 채우는 완성형 템플릿 (CSS + 내비게이션 JS + 예시 슬라이드 7장) |
+| `assets/examples/demo.html` | 사진·움직임 기능을 모두 쓴 11장짜리 예시 덱 (가상 연수 주제) |
+| `scripts/check.cjs` | 덱 점검·캡처 (`node scripts/check.cjs 덱.html 캡처폴더`, Playwright 필요) |
+| `scripts/media.py` | 사진 줄이기·영상 짧게 자르기 (Pillow·ffmpeg) |
 | `references/components.md` | 슬라이드 컴포넌트별 복사용 HTML 스니펫 |
 | `references/deploy.md` | GitHub Pages로 배포해 링크 공유하는 절차 |
 
